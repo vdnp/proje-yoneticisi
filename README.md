@@ -54,7 +54,13 @@ The installer is not code-signed, so Windows SmartScreen will warn about an unkn
 
 macOS 13 or later, on Apple Silicon and Intel.
 
-Download the disk image from [Releases](../../releases/latest) (`proje-yoneticisi-<version>-arm64.dmg` for Apple Silicon, `-x64.dmg` for Intel), open it and drag the app to **Applications**. It's listed under its Turkish name, **Proje Yöneticisi**.
+**Homebrew:** picks the right version for your Mac.
+
+```bash
+brew install --cask vdnp/tap/proje-yoneticisi
+```
+
+**Disk image:** download it from [Releases](../../releases/latest) (`proje-yoneticisi-<version>-arm64.dmg` for Apple Silicon, `-x64.dmg` for Intel), open it and drag the app to **Applications**. It's listed under its Turkish name, **Proje Yöneticisi**.
 
 The app isn't notarized by Apple, so macOS blocks it the first time:
 
@@ -65,7 +71,7 @@ This is needed once per installed version. Like the Windows installer, the disk 
 
 ### Updating
 
-To update the installer or disk image version, install the new version over the old one. **Settings → Updates** tells you when a new version is out: click **Check now**, or turn on **Check automatically** (off by default; see the [privacy policy](CODE_SIGNING.md#privacy-policy)). Your projects are kept: the app stores its data outside the install folder (see [Your data](#your-data)). The Store version keeps its data separately; to move your projects between the two, use **Settings → Backup** to export and import.
+With Homebrew, run `brew upgrade --cask vdnp/tap/proje-yoneticisi`. To update the installer or disk image version, install the new version over the old one. **Settings → Updates** tells you when a new version is out: click **Check now**, or turn on **Check automatically** (off by default; see the [privacy policy](CODE_SIGNING.md#privacy-policy)). Your projects are kept: the app stores its data outside the install folder (see [Your data](#your-data)). The Store version keeps its data separately; to move your projects between the two, use **Settings → Backup** to export and import.
 
 ## Keyboard shortcuts
 
@@ -131,6 +137,8 @@ Pushing a version tag builds the Windows installer and the macOS disk images on 
 npm version minor      # or patch / major: bumps package.json and creates the tag
 git push --follow-tags
 ```
+
+Then set the new `version` and both `sha256` values in the cask in [vdnp/homebrew-tap](https://github.com/vdnp/homebrew-tap); the release page lists the checksums of the `.dmg` files.
 
 ## License
 

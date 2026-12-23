@@ -54,7 +54,13 @@ Kurulum dosyası kod imzalı değil, bu yüzden Windows SmartScreen bilinmeyen y
 
 macOS 13 ve sonrası, Apple Silicon ve Intel.
 
-[Releases](../../releases/latest) sayfasından disk görüntüsünü indir (Apple Silicon için `proje-yoneticisi-<sürüm>-arm64.dmg`, Intel için `-x64.dmg`), aç ve uygulamayı **Uygulamalar** klasörüne sürükle.
+**Homebrew:** Mac'ine uygun sürümü kendisi seçer.
+
+```bash
+brew install --cask vdnp/tap/proje-yoneticisi
+```
+
+**Disk görüntüsü:** [Releases](../../releases/latest) sayfasından indir (Apple Silicon için `proje-yoneticisi-<sürüm>-arm64.dmg`, Intel için `-x64.dmg`), aç ve uygulamayı **Uygulamalar** klasörüne sürükle.
 
 Uygulama Apple tarafından onaylı (notarized) olmadığı için macOS ilk açılışta engeller:
 
@@ -65,7 +71,7 @@ Bunu yüklediğin her sürüm için bir kez yapman gerekir. Disk görüntüleri 
 
 ### Güncelleme
 
-Kurulum dosyası ya da disk görüntüsüyle yüklediysen güncellemek için yeni sürümü eskisinin üzerine kur. Yeni sürüm çıktığını **Ayarlar → Güncellemeler** bölümünden görebilirsin: **Şimdi denetle**'ye bas ya da **Otomatik denetle**'yi aç (varsayılan olarak kapalı; bkz. [gizlilik politikası](CODE_SIGNING.md#privacy-policy)). Projelerin korunur, çünkü uygulama verilerini kurulum klasörünün dışında tutar (bkz. [Verilerin](#verilerin)). Store sürümü verilerini ayrı bir yerde tutar; projelerini ikisi arasında taşımak için **Ayarlar → Yedekleme** ile dışa aktarıp içe aktar.
+Homebrew ile kurduysan `brew upgrade --cask vdnp/tap/proje-yoneticisi` komutunu çalıştır. Kurulum dosyası ya da disk görüntüsüyle yüklediysen güncellemek için yeni sürümü eskisinin üzerine kur. Yeni sürüm çıktığını **Ayarlar → Güncellemeler** bölümünden görebilirsin: **Şimdi denetle**'ye bas ya da **Otomatik denetle**'yi aç (varsayılan olarak kapalı; bkz. [gizlilik politikası](CODE_SIGNING.md#privacy-policy)). Projelerin korunur, çünkü uygulama verilerini kurulum klasörünün dışında tutar (bkz. [Verilerin](#verilerin)). Store sürümü verilerini ayrı bir yerde tutar; projelerini ikisi arasında taşımak için **Ayarlar → Yedekleme** ile dışa aktarıp içe aktar.
 
 ## Klavye kısayolları
 
@@ -131,6 +137,8 @@ Bir sürüm etiketi göndermek, Windows kurulum dosyasını ve macOS disk görü
 npm version minor      # ya da patch / major: package.json'ı yükseltir ve etiketi oluşturur
 git push --follow-tags
 ```
+
+Sonra [vdnp/homebrew-tap](https://github.com/vdnp/homebrew-tap) deposundaki tarifte `version` değerini ve iki `sha256` değerini güncelle; `.dmg` dosyalarının sağlama toplamları sürüm sayfasında yazar.
 
 ## Lisans
 
