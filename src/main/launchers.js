@@ -4,7 +4,9 @@
 //
 // Each builder returns a spec `{ cmd, args, options }` for child_process.spawn,
 // plus `wait: true` when the process must be awaited to know whether it worked
-// (`open -a` exits non-zero on failure; a detached spawn can't tell). The Windows specs are exactly what the app has always run.
+// (`open -a` exits non-zero on failure; a detached spawn can't tell), and
+// `file: { path, content }` when an executable file must be written first. The
+// Windows specs are exactly what the app has always run.
 
 const isWin = (platform) => platform === 'win32'
 const isMac = (platform) => platform === 'darwin'
@@ -67,8 +69,9 @@ export function terminalSpecs(folderPath, platform) {
 
 // Run `command` (already validated: a package manager plus a safe script
 // name) in `folderPath`, in a visible terminal the user can watch and Ctrl+C.
-// null where that isn't supported yet (macOS).
-export function scriptSpec(folderPath, command, platform) {
+// `scriptFile` (macOS only) is where the temporary .command file goes; it needs
+// a folder of its own, which the file removes along with itself.
+export function scriptSpec(folderPath, command, platform, scriptFile) {
   if (isWin(platform)) {
     return {
       cmd: 'cmd.exe',
@@ -76,8 +79,30 @@ export function scriptSpec(folderPath, command, platform) {
       options: {}
     }
   }
-  if (isMac(platform)) return null
   const line = `cd ${posixQuote(folderPath)} && ${command}`
+  if (isMac(platform)) {
+    // Terminal.app can't be handed a command line. Opening a .command file
+    // needs no permission, while AppleScript would ask the user for one.
+    // Terminal runs it from the user's login shell, so PATH is already right.
+    const content = [
+      '#!/bin/sh',
+      'rm -f "$0"; rmdir "$(dirname "$0")" 2>/dev/null',
+      '[ -t 1 ] && clear',
+      // Ctrl+C stops the script, not this file, so the shell below still opens.
+      'trap : INT',
+      line,
+      // Keep the window usable after the script ends, like cmd /k.
+      'exec "${SHELL:-/bin/zsh}" -l',
+      ''
+    ].join('\n')
+    return {
+      cmd: 'open',
+      args: ['-a', 'Terminal', scriptFile],
+      options: {},
+      wait: true,
+      file: { path: scriptFile, content }
+    }
+  }
   // Keep the terminal open after the script ends, like cmd /k.
   return {
     cmd: 'x-terminal-emulator',

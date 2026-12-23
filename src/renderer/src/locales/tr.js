@@ -189,8 +189,6 @@ export default {
     links: 'Bağlı projeler',
     linksHint:
       "Örneğin bir frontend'i backend'ine bağla. Başlat'a bastığında bağlı projeler de kendi editörlerinde açılır; başlangıç script'i seçilmiş olanlarda script ayrı bir terminalde çalışır.",
-    linksHintNoScripts:
-      "Örneğin bir frontend'i backend'ine bağla. Başlat'a bastığında bağlı projeler de kendi editörlerinde açılır.",
     noLinks: 'Henüz bağlı proje yok.',
     addLink: 'Proje bağla…',
     unlink: 'Bağlantıyı kaldır',
@@ -400,7 +398,6 @@ export default {
     command_not_found: 'Komut bulunamadı.',
     login_item_dev: 'Oturum açıldığında başlatma yalnızca paketlenmiş uygulamada çalışır, geliştirme modunda değil.',
     login_item_failed: 'macOS bu ayarı uygulamadı. Sistem Ayarları → Genel → Giriş Öğeleri bölümünden kontrol edebilirsin.',
-    scripts_unsupported: "Script çalıştırma macOS'ta henüz desteklenmiyor.",
     unknown: 'Beklenmeyen bir hata oluştu.'
   },
   colors: {

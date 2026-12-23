@@ -1,6 +1,7 @@
 // Renders build/logo.svg into the raster assets electron-builder + the app need:
 //   build/icon.ico   → installer, exe, dev window icon (multi-size)
 //   build/icon.png   → 256px master (Linux / fallback)
+//   build/icon-mac.png → 1024px macOS app icon (electron-builder makes the .icns)
 //   build/appx/*.png → Microsoft Store (MSIX) tiles and logos
 //   src/main/trayIcon.js → 32px + 16px tray icons inlined as base64 data URLs
 //                          (build/ is not packaged, so the tray icon must live in code)
@@ -64,6 +65,9 @@ async function main() {
   const master = await png(256)
   writeFileSync(join(root, 'build', 'icon.png'), master)
 
+  // Apple's icon grid: the artwork is 824px of the 1024px canvas.
+  writeFileSync(join(root, 'build', 'icon-mac.png'), await tile(1024, 1024, 824))
+
   for (const [name, render] of Object.entries(APPX_ASSETS)) {
     writeFileSync(join(root, 'build', 'appx', name), await render())
   }
@@ -80,7 +84,7 @@ async function main() {
   await trayTemplate()
 
   console.log(
-    'icons generated: build/icon.ico, build/icon.png, build/appx/*, src/main/trayIcon.js, src/main/trayTemplateIcon.js'
+    'icons generated: build/icon.ico, build/icon.png, build/icon-mac.png, build/appx/*, src/main/trayIcon.js, src/main/trayTemplateIcon.js'
   )
 }
 
