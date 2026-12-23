@@ -138,7 +138,7 @@ npm version minor      # ya da patch / major: package.json'ı yükseltir ve etik
 git push --follow-tags
 ```
 
-Sonra [vdnp/homebrew-tap](https://github.com/vdnp/homebrew-tap) deposundaki tarifte `version` değerini ve iki `sha256` değerini güncelle; `.dmg` dosyalarının sağlama toplamları sürüm sayfasında yazar.
+[vdnp/homebrew-tap](https://github.com/vdnp/homebrew-tap) deposundaki Homebrew tarifi yeni sürümü bir gün içinde kendiliğinden alır. Hemen güncellemek için: `gh workflow run update.yml -R vdnp/homebrew-tap`.
 
 ## Lisans
 

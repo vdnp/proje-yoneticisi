@@ -138,7 +138,7 @@ npm version minor      # or patch / major: bumps package.json and creates the ta
 git push --follow-tags
 ```
 
-Then set the new `version` and both `sha256` values in the cask in [vdnp/homebrew-tap](https://github.com/vdnp/homebrew-tap); the release page lists the checksums of the `.dmg` files.
+The Homebrew cask in [vdnp/homebrew-tap](https://github.com/vdnp/homebrew-tap) picks up the release by itself within a day. To update it right away: `gh workflow run update.yml -R vdnp/homebrew-tap`.
 
 ## License
 
