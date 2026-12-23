@@ -19,8 +19,8 @@ import {
 const WIN_PATH = 'C:\\Users\\me\\My Projects\\app'
 const MAC_PATH = "/Users/me/My Projects/bob's app"
 
-// The Windows commands must stay exactly what the app ran before it learned
-// about other platforms (installer, winget and Store builds rely on them).
+// These exact commands are known to work on Windows: scripts/smoke.mjs runs
+// them there. Change them only together with a passing Packages run.
 describe('Windows launchers', () => {
   it('opens the editor through the shell with the path in double quotes', () => {
     expect(editorSpec('code', WIN_PATH, 'win32')).toEqual({
@@ -45,15 +45,17 @@ describe('Windows launchers', () => {
   it('tries Windows Terminal, then cmd.exe', () => {
     expect(terminalSpecs('C:\\a;b', 'win32')).toEqual([
       { cmd: 'wt.exe', args: ['-d', 'C:\\a\\;b'], options: {} },
-      { cmd: 'cmd.exe', args: ['/c', 'start', '', 'cmd.exe', '/k', 'cd /d "C:\\a;b"'], options: {} }
+      { cmd: 'cmd.exe', args: ['/c', 'start', '', 'cmd.exe'], options: { cwd: 'C:\\a;b' } }
     ])
   })
 
-  it('runs scripts in a new cmd.exe window', () => {
+  // The folder must not be in the command line: Node escapes the quotes around
+  // it as \", which cmd.exe doesn't understand, so `cd` fails.
+  it('runs scripts in a new cmd.exe window started in the folder', () => {
     expect(scriptSpec(WIN_PATH, 'npm run dev', 'win32')).toEqual({
       cmd: 'cmd.exe',
-      args: ['/c', 'start', '', 'cmd.exe', '/k', `cd /d "${WIN_PATH}" && npm run dev`],
-      options: {}
+      args: ['/c', 'start', '', 'cmd.exe', '/k', 'npm run dev'],
+      options: { cwd: WIN_PATH }
     })
   })
 })

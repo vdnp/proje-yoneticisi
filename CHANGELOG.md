@@ -7,6 +7,8 @@
 - If VS Code, VS Code Insiders or Cursor is installed on a Mac without its shell command, projects still open in it.
 
 ### Fixed
+- **Scripts didn't run on Windows.** The terminal opened with "The filename, directory name, or volume label syntax is incorrect" instead of running the script, both from the project page and from Launch.
+- Without Windows Terminal, "Open in terminal" opened a console in the wrong folder.
 - The "Start with Windows" switch no longer stays on when the system refuses the change.
 
 ### Development

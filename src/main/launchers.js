@@ -5,8 +5,7 @@
 // Each builder returns a spec `{ cmd, args, options }` for child_process.spawn,
 // plus `wait: true` when the process must be awaited to know whether it worked
 // (`open -a` exits non-zero on failure; a detached spawn can't tell), and
-// `file: { path, content }` when an executable file must be written first. The
-// Windows specs are exactly what the app has always run.
+// `file: { path, content }` when an executable file must be written first.
 
 const isWin = (platform) => platform === 'win32'
 const isMac = (platform) => platform === 'darwin'
@@ -58,7 +57,7 @@ export function terminalSpecs(folderPath, platform) {
       // separator, so it has to be escaped in the path.
       { cmd: 'wt.exe', args: ['-d', folderPath.replace(/;/g, '\\;')], options: {} },
       // The classic console otherwise.
-      { cmd: 'cmd.exe', args: ['/c', 'start', '', 'cmd.exe', '/k', `cd /d "${folderPath}"`], options: {} }
+      { cmd: 'cmd.exe', args: ['/c', 'start', '', 'cmd.exe'], options: { cwd: folderPath } }
     ]
   }
   if (isMac(platform)) {
@@ -73,10 +72,13 @@ export function terminalSpecs(folderPath, platform) {
 // a folder of its own, which the file removes along with itself.
 export function scriptSpec(folderPath, command, platform, scriptFile) {
   if (isWin(platform)) {
+    // The new window inherits the working directory. A quoted `cd` in the
+    // command line doesn't work: Node escapes the quotes as \", which cmd.exe
+    // doesn't understand.
     return {
       cmd: 'cmd.exe',
-      args: ['/c', 'start', '', 'cmd.exe', '/k', `cd /d "${folderPath}" && ${command}`],
-      options: {}
+      args: ['/c', 'start', '', 'cmd.exe', '/k', command],
+      options: { cwd: folderPath }
     }
   }
   const line = `cd ${posixQuote(folderPath)} && ${command}`
