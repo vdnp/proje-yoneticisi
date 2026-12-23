@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+### Added
+- **macOS version.** Disk images for Apple Silicon and Intel (macOS 13 or later). It uses the Mac's own window buttons, a menu bar with Settings (⌘,), a menu bar icon, ⌘ shortcuts and Terminal.app. It isn't notarized by Apple, so the first launch has to be allowed in System Settings; the README shows how.
+- If VS Code, VS Code Insiders or Cursor is installed on a Mac without its shell command, projects still open in it.
+
+### Fixed
+- The "Start with Windows" switch no longer stays on when the system refuses the change.
+
+### Development
+- Pull requests and releases now install the Windows and macOS packages on GitHub Actions and check that the app starts, runs scripts and opens terminals (`scripts/smoke.mjs`).
+
 ## 1.4.2
 
 ### Added
