@@ -1,6 +1,7 @@
 import { app, shell, BrowserWindow, ipcMain, dialog, globalShortcut, Tray, Menu, nativeImage, net } from 'electron'
-import { join } from 'path'
-import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { dirname, join } from 'path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { randomUUID } from 'crypto'
 import { spawn, execFile } from 'child_process'
 import { loadData, saveData, getDataFilePath, listSnapshots, readSnapshot } from './store.js'
 import { hydrate } from './schema.js'
@@ -36,11 +37,6 @@ const IS_MAC = PLATFORM === 'darwin'
 // Windows: frameless, the renderer draws its own minimize/maximize/close.
 // macOS: the title bar is hidden but the native traffic lights stay, placed
 // to sit centered in the app's 40px title bar.
-// Starting package.json scripts in a terminal isn't supported on macOS yet:
-// there "Launch" only opens the editors. The renderer hides the script
-// controls; the checks here are the backstop.
-const CAN_RUN_SCRIPTS = !IS_MAC
-
 const MAIN_WINDOW_CHROME = IS_MAC
   ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 14, y: 13 } }
   : { frame: false }
@@ -277,7 +273,7 @@ function showMainWindow() {
 // (lastOpenedAt / openCount) so stats stay accurate.
 async function openProjectFromTray(project, data) {
   // Without links or a launch script the plan is just this project's editor.
-  const plan = launchPlan(project, data.projects || [], data.settings?.defaultEditor, CAN_RUN_SCRIPTS)
+  const plan = launchPlan(project, data.projects || [], data.settings?.defaultEditor)
   const results = await runLaunchPlan(plan)
   if (mainWindow && !mainWindow.isDestroyed()) {
     for (const r of results) if (r.ok) mainWindow.webContents.send('project:opened', r.id)
@@ -467,6 +463,14 @@ function runToCompletion(cmd, args, options) {
 
 // Start a spec from launchers.js.
 function startSpec(spec) {
+  if (spec.file) {
+    try {
+      mkdirSync(dirname(spec.file.path), { mode: 0o700 })
+      writeFileSync(spec.file.path, spec.file.content, { mode: 0o700 })
+    } catch (err) {
+      return { ok: false, error: String(err) }
+    }
+  }
   return spec.wait
     ? runToCompletion(spec.cmd, spec.args, spec.options)
     : startDetached(spec.cmd, spec.args, spec.options)
@@ -531,7 +535,6 @@ const JS_PMS = new Set(['npm', 'yarn', 'pnpm', 'bun'])
 // and contain no shell metacharacters; the package manager is detected here
 // rather than trusted from the renderer.
 async function runScript(folderPath, script) {
-  if (!CAN_RUN_SCRIPTS) return { ok: false, error: 'scripts_unsupported' }
   if (!folderPath || !existsSync(folderPath)) return { ok: false, error: 'not_found' }
   const pkg = getScripts(folderPath)
   if (!pkg.ok || !Object.prototype.hasOwnProperty.call(pkg.scripts, script)) {
@@ -543,9 +546,10 @@ async function runScript(folderPath, script) {
   // yarn takes the script name directly; npm/pnpm/bun need `run`.
   const cmd = pm === 'yarn' ? `yarn ${script}` : `${pm} run ${script}`
   await pathReady
-  const spec = scriptSpec(folderPath, cmd, PLATFORM)
-  if (!spec) return { ok: false, error: 'scripts_unsupported' }
-  return startSpec(spec)
+  const scriptFile = IS_MAC
+    ? join(app.getPath('temp'), `project-manager-${randomUUID()}`, 'run.command')
+    : undefined
+  return startSpec(scriptSpec(folderPath, cmd, PLATFORM, scriptFile))
 }
 
 // Launch: open every project of the plan (see shared/links.js) in its own
@@ -560,7 +564,7 @@ async function runLaunchPlan(plan) {
     const result = { id: step.id, name: step.name, ok: !!opened.ok, error: opened.error || '' }
     // The dev script still starts when only the editor failed (e.g. not
     // installed); a missing folder stops both.
-    if (CAN_RUN_SCRIPTS && opened.error !== 'not_found' && typeof step.script === 'string' && step.script) {
+    if (opened.error !== 'not_found' && typeof step.script === 'string' && step.script) {
       const ran = await runScript(step.path, step.script)
       if (!ran.ok) result.scriptError = ran.error || 'unknown'
     }

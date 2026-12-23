@@ -1,0 +1,80 @@
+name: Packages
+
+# Builds the Windows installer and the macOS disk images, installs them and
+# checks that the app really works there (scripts/smoke.mjs). Runs on pull
+# requests, and from the release workflow, which publishes what this built.
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx electron-vite build
+      - run: npx electron-builder --win --publish never
+        env:
+          # The installer isn't code-signed yet.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Install it and check the app
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem release/*.exe | Select-Object -First 1
+          $target = Join-Path $env:RUNNER_TEMP 'installed app'
+          # NSIS takes /D last and unquoted, even with spaces.
+          Start-Process $setup.FullName -ArgumentList "/S /D=$target" -Wait
+          $exe = Get-ChildItem $target -Filter *.exe | Where-Object Name -notlike 'Uninstall*' | Select-Object -First 1
+          node scripts/smoke.mjs $exe.FullName smoke
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: smoke/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: release/*.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:mac -- --publish never
+
+      - name: Install it and check the app
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" release/*-arm64.dmg
+          ditto "$RUNNER_TEMP/dmg/Proje Yöneticisi.app" "$RUNNER_TEMP/Proje Yöneticisi.app"
+          node scripts/smoke.mjs "$RUNNER_TEMP/Proje Yöneticisi.app/Contents/MacOS/Project Manager" smoke
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-screenshots
+          path: smoke/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-disk-images
+          path: release/*.dmg
+          if-no-files-found: error

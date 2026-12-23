@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
 import {
   posixQuote,
   editorSpec,
@@ -16,8 +19,8 @@ import {
 const WIN_PATH = 'C:\\Users\\me\\My Projects\\app'
 const MAC_PATH = "/Users/me/My Projects/bob's app"
 
-// The Windows commands must stay exactly what the app ran before it learned
-// about other platforms (installer, winget and Store builds rely on them).
+// These exact commands are known to work on Windows: scripts/smoke.mjs runs
+// them there. Change them only together with a passing Packages run.
 describe('Windows launchers', () => {
   it('opens the editor through the shell with the path in double quotes', () => {
     expect(editorSpec('code', WIN_PATH, 'win32')).toEqual({
@@ -42,15 +45,17 @@ describe('Windows launchers', () => {
   it('tries Windows Terminal, then cmd.exe', () => {
     expect(terminalSpecs('C:\\a;b', 'win32')).toEqual([
       { cmd: 'wt.exe', args: ['-d', 'C:\\a\\;b'], options: {} },
-      { cmd: 'cmd.exe', args: ['/c', 'start', '', 'cmd.exe', '/k', 'cd /d "C:\\a;b"'], options: {} }
+      { cmd: 'cmd.exe', args: ['/c', 'start', '', 'cmd.exe'], options: { cwd: 'C:\\a;b' } }
     ])
   })
 
-  it('runs scripts in a new cmd.exe window', () => {
+  // The folder must not be in the command line: Node escapes the quotes around
+  // it as \", which cmd.exe doesn't understand, so `cd` fails.
+  it('runs scripts in a new cmd.exe window started in the folder', () => {
     expect(scriptSpec(WIN_PATH, 'npm run dev', 'win32')).toEqual({
       cmd: 'cmd.exe',
-      args: ['/c', 'start', '', 'cmd.exe', '/k', `cd /d "${WIN_PATH}" && npm run dev`],
-      options: {}
+      args: ['/c', 'start', '', 'cmd.exe', '/k', 'npm run dev'],
+      options: { cwd: WIN_PATH }
     })
   })
 })
@@ -104,8 +109,39 @@ describe('macOS launchers', () => {
     ])
   })
 
-  it('has no script launcher yet', () => {
-    expect(scriptSpec(MAC_PATH, 'npm run dev', 'darwin')).toBeNull()
+  it('runs scripts from a temporary .command file opened in Terminal.app', () => {
+    const file = '/tmp/pm-1/run.command'
+    const spec = scriptSpec(MAC_PATH, 'npm run dev', 'darwin', file)
+    expect(spec).toMatchObject({ cmd: 'open', args: ['-a', 'Terminal', file], wait: true })
+    expect(spec.file.path).toBe(file)
+    expect(spec.file.content).toContain(`cd ${posixQuote(MAC_PATH)} && npm run dev\n`)
+  })
+
+  // Runs the generated file for real, with a stand-in for the shell it leaves
+  // open at the end.
+  it('the .command file runs in the folder, cleans up and leaves a shell open', () => {
+    if (process.platform === 'win32') return
+    const root = mkdtempSync(join(tmpdir(), 'pm-test-'))
+    const project = join(root, `bob's "app" $HOME`)
+    const file = join(root, 'launch', 'run.command')
+    mkdirSync(project)
+    mkdirSync(join(root, 'launch'))
+    const shell = join(root, 'shell')
+    writeFileSync(shell, '#!/bin/sh\necho "shell in $(pwd)"\n', { mode: 0o755 })
+    const run = (command) => {
+      mkdirSync(join(root, 'launch'), { recursive: true })
+      writeFileSync(file, scriptSpec(project, command, 'darwin', file).file.content, { mode: 0o700 })
+      return execFileSync(file, { env: { ...process.env, SHELL: shell, TERM: 'dumb' } }).toString()
+    }
+    try {
+      expect(run('pwd')).toBe(`${project}\nshell in ${project}\n`)
+      expect(existsSync(join(root, 'launch'))).toBe(false)
+      // A failing script, or Ctrl+C, still leaves the shell open.
+      expect(run('false')).toBe(`shell in ${project}\n`)
+      expect(run(`sh -c 'kill -INT $PPID; kill -INT $$'`)).toContain(`shell in ${project}\n`)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })
 

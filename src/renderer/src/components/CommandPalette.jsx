@@ -4,7 +4,7 @@ import { cn } from '../lib/utils.js'
 import { fuzzyScore, fuzzyScoreAny } from '../lib/fuzzy.js'
 import { useProjectActions } from '../lib/useProjectActions.js'
 import { useI18n } from '../lib/i18n.js'
-import { KEYS, canRunScripts } from '../lib/platform.js'
+import { KEYS } from '../lib/platform.js'
 import useStore from '../store/useStore.js'
 import { isLaunchable } from '../../../shared/links.js'
 
@@ -50,11 +50,11 @@ export default function CommandPalette({ onClose, onOpenProject, onGoSettings, o
       label: p.name,
       hint: p.path,
       project: p,
-      launchable: isLaunchable(p, canRunScripts),
+      launchable: isLaunchable(p),
       // Enter → launch (linked projects, dev script) or just open in the
       // editor. Shift+Enter → editor only. Ctrl+Enter → detail page.
       run: () => {
-        if (isLaunchable(p, canRunScripts)) actions.launch(p)
+        if (isLaunchable(p)) actions.launch(p)
         else actions.openInEditor(p)
         onClose()
       },

@@ -21,6 +21,7 @@
     "gen:icons": "node scripts/gen-icons.mjs",
     "screenshots": "electron scripts/screenshots.cjs",
     "build": "electron-vite build && electron-builder --win",
+    "build:mac": "electron-vite build && electron-builder --mac -c.productName=\"Project Manager\"",
     "build:store": "electron-vite build && electron-builder --win appx",
     "build:dir": "electron-vite build && electron-builder --win --dir",
     "test": "vitest run",
@@ -77,6 +78,42 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "CFBundleDisplayName": "Proje Yöneticisi"
+      },
+      "artifactName": "proje-yoneticisi-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Proje Yöneticisi",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220,
+          "type": "file",
+          "name": "Proje Yöneticisi.app"
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "copyright": "Copyright © 2026 Yiğit Enes Kaya",
     "appx": {
